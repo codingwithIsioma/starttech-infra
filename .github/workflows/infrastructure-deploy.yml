@@ -7,7 +7,14 @@ on:
         - 'terraform/**'
     pull_request:
       branches: [main]
+    # Pick between terraform apply or plan if you run workflow manually
     workflow_dispatch:
+      inputs:
+        actions:
+          description: "Terraform action"
+          type: choice
+          options: [plan, apply]
+          default: plan
 
 permissions:
     contents: read
@@ -49,10 +56,10 @@ jobs:
                 -backend-config="region=${{ secrets.AWS_REGION }}"
 
             - name: Terraform Plan
-              if: github.event_name == 'pull_request'
+              if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.actions == 'plan')
               run: terraform plan -no-color -input=false
 
             - name: Terraform Apply
-              if: github.event_name == 'push'
+              if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.actions == 'apply' && github.ref == 'refs/heads/main')
               run: terraform apply -auto-approve -input=false
             
